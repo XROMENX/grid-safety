@@ -15,22 +15,23 @@ function card([title,g],i){
 }
 function render(){
  let [id,mode,k]=location.hash.slice(1).split('/'),i=+id
+ document.body.classList.toggle("catalog",!id); if(!id){scrollTo(0,0);return library()}
  if(id==="quiz"){scrollTo(0,0);quiz();return}
  scrollTo(0,0)
  if(!id||!sections[i]){
  app.innerHTML=`<section class="hero"><small>روزنامه رسمی　 /　 شماره ۲۱۰۰۶　 ·　 ۱۳۹۶/۲/۴</small><h1>آیین‌نامه ایمنی در عملیات<br>انتقال نیروی برق</h1><button class="mint" onclick="go('${Math.max(0,sections.findIndex((_,j)=>!done.includes(j)))}')">${done.length?'ادامه':'شروع'} مطالعه　←</button> <a href="source.pdf" download>دریافت PDF ↓</a></section>
  <div class="bar"><h2>فهرست مطالعه</h2><small>${fa(done.length)} از ۱۹ بخش</small><div class="line"><div style="width:${100*done.length/19}%"></div></div></div><div class="cards">${sections.map(card).slice(0,4).join('')}</div><h2>ضمائم</h2><div class="cards">${sections.map(card).slice(4).join('')}</div>`+summary();return}
  let [title,g]=sections[i],map=mode=='map'
- app.innerHTML=`<div class="bar"><button onclick="go('')">→ فهرست مطالعه</button><small>${kind(i)}</small></div><h2>${title}</h2><div class="bar"><button class="${map?'':'sel'}" onclick="go('${i}')">${i>=4?"نسخهٔ اصلی":"متن"}</button><button class="${map?'sel':''}" onclick="go('${i}/map')">نقشه ذهنی</button><button onclick="view(${g[0][1][0][0]})">اصل صفحه ↗</button><button class="dark" id="mark">${done.includes(i)?'✓ مطالعه شد':'ثبت مطالعه'}</button></div>`
+ app.innerHTML=`<div class="bar"><button onclick="go('book')">→ فهرست مطالعه</button><small>${kind(i)}</small></div><h2>${title}</h2><div class="bar"><button class="${map?'':'sel'}" onclick="go('${i}')">${i>=4?"راهنما و تصویر":"متن"}</button><button class="${map?'sel':''}" onclick="go('${i}/map')">نقشه ذهنی</button><button onclick="view(${g[0][1][0][0]})">اصل صفحه ↗</button><button class="dark" id="mark">${done.includes(i)?'✓ مطالعه شد':'ثبت مطالعه'}</button></div>`
  mark.onclick=()=>{done=done.includes(i)?done.filter(j=>j!=i):[...done,i];try{localStorage.gridDone=JSON.stringify(done)}catch{}render()}
  if(map){app.insertAdjacentHTML("beforeend",concept(i,title));requestAnimationFrame(connect);document.fonts.ready.then(connect)
- }else if(i>=4){app.insertAdjacentHTML("beforeend",originals(g))}else{
+ }else if(i>=4){app.insertAdjacentHTML("beforeend",appendix(i,g));document.getElementById("g"+k)?.scrollIntoView()}else{
  app.insertAdjacentHTML('beforeend','<small>متن استخراج‌شده است. برای کنترل اعداد، ترتیب ستون‌ها و تصاویر، شماره صفحه را باز کنید.</small>'+g.map(([h,a],j)=>`<article id="g${j}" class="${j==k?'lit':''}"><h3>${esc(tidy(fa(h)))}</h3>${a.map(([p,t,r],z)=>'<p>'+esc(tidy(t))+' '+ref(p,[i,j,z].join("-"))+'</p>').join('')}</article>`).join(''))
  document.getElementById('g'+k)?.scrollIntoView()
  let z=location.hash.split("/")[3],el=document.getElementById("g"+k)?.querySelectorAll("p")[+z];if(el){el.classList.add("hit");el.scrollIntoView({block:"center"})}
  }
  if(!map&&(i===18||i===2))app.insertAdjacentHTML("beforeend",summary())
- app.insertAdjacentHTML('beforeend',`<div class="bar"><button onclick="go('')">فهرست مطالعه</button>${i<18?'<button class="dark" onclick="go(\''+(i+1)+'\')">بخش بعدی ←</button>':''}</div>`)
+ app.insertAdjacentHTML('beforeend',`<div class="bar"><button onclick="go('book')">فهرست مطالعه</button>${i<18?'<button class="dark" onclick="go(\''+(i+1)+'\')">بخش بعدی ←</button>':''}</div>`)
 }
 const norm=t=>fa(t).normalize('NFKC').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[ـ\u200c]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().toLowerCase()
 const corpus=sections.flatMap(([title,g],i)=>g.flatMap(([h,a],j)=>a.map(([p,t],r)=>({p,t,i,j,n:norm(t),head:r?'':norm(h)}))))
@@ -57,7 +58,7 @@ function summary(){
 }
 function jump(i,j,z){chat.close();go(i+'/text/'+j+'/'+z)}
 const compact=t=>norm(t).replaceAll(' ','')
-const index=sections.slice(0,3).flatMap(([,g],i)=>g.flatMap(([h,a],j)=>a.map(([p,t],z)=>({i,j,z,p,t,h,n:compact(t),topic:compact(h+' '+a[0][1].slice(0,100))}))))
+const index=sections.flatMap(([,g],i)=>g.flatMap(([h,a],j)=>a.map(([p,t],z)=>({i,j,z,p,t,h,n:compact(t),topic:compact(h+' '+a[0][1].slice(0,100))}))))
 function answer(v){
  const raw=norm(v),s=compact(v),num=s.match(/ماده([۰-۹]+)/)
  let role=/مجری|دارندهضمانت/.test(s)?0:/بهرهبردار|اپراتور/.test(s)?1:-1
@@ -68,7 +69,7 @@ function answer(v){
  let duty=/وظیف|وظایف|مسئولیت|موظف|چیکار|چهکار/.test(s),def=/کیست|چیست|کیه|چیه|تعریف|یعنی/.test(s)
  let words=raw.replace(/مسئولیت هایی|مسئولیتهایی|مسئولیت های/g,"مسئولیت").replace(/بهره\s*بردار[ی]?/g,'بهرهبردار').replace(/ضمانت\s*نامه/g,'ضمانتنامه').split(' ').filter(w=>w.length>1&&!('در به از چه که یک است هست شوند می باشد باید کند دارد را برای چطور چگونه کدام چه کسی کی چه زمانی آیا با یا اگر چی چیه کیه کیست چیست یعنی تعریف بگو بده توضیح مورد درباره کارهای انجام وظایفی وظایف وظیفه مسئولیت های مسئولیتهای دارد بر طبق متن این آیین نامه ماده چیکار کنه باشه چه مواردی شرایط چند کجا میشه شود میکند کرد').split(' ').includes(w)&&!/^\p{N}+$/u.test(w))
  let hits=[]
- for(let a of index){
+ for(let a of index){if(a.i>=3)continue;
  let {i,j,z,n,topic,h}=a
  if(num){if(i==2&&compact(h)==num[0])hits.push([100-z,a]);continue}
  if(duty&&role===1&&i!==2)continue

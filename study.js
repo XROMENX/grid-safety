@@ -1,5 +1,5 @@
 function tidy(t){
- return t.replace(/([آ-ی])ـ+([آ-ی])/g,'$1$2').replace(/ماده\s*([۰-۹]+)ـ/g,'ماده $1 ـ ')
+ return t.replace(/مغزپستهای/g,"مغزپسته‌ای").replace(/جدولبندی/g,"جدول‌بندی").replace(/([آ-ی])ـ+([آ-ی])/g,'$1$2').replace(/ماده\s*([۰-۹]+)ـ/g,'ماده $1 ـ ')
  .replace(/\s+ً/g,'ً').replace(/\s*([،؛:؟])\s*/g,'$1 ').replace(/ +\./g,'.').replace(/\.([آ-ی])/g,'. $1')
  .replace(/([۰-۹])([آ-ی])/g,'$1 $2').replace(/\( \)([۰-۹]+)/g,'($1)')
  .replace(/(ضمانت|تضمین|آیین)نامه/g,'$1‌نامه').replace(/(بهره|نمونه)بردار/g,'$1‌بردار')
@@ -44,24 +44,25 @@ const facts=[
 [79,'شمارهٔ کارت عملیات ممنوع کجا ثبت می‌شود؟','ردیف شماره کارت فرم ضمانت‌نامه','جدول ب','جدول الف','صادرکننده شمارهٔ کارت را در ردیف مخصوص آن در فرم ضمانت‌نامه ثبت می‌کند.'],
 [83,'شناسایی خطرات و ارزیابی شرایط محیط کار بر عهدهٔ کیست؟','کارفرما','بازدیدکننده','درخواست‌کننده','مادهٔ ۸۳ این تکلیف را به کارفرما واگذار کرده است.']]
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])
-function quiz(){
- let deck=shuffle([...facts.map(([j,q,c,b,d,e])=>[2,j,q,c,b,d,e]),...topics.filter(t=>t[3]).map(([j,c,e,q])=>{
+function quiz(selection){
+ let deck=selection||shuffle([...bank(),...facts.map(([j,q,c,b,d,e])=>[2,j,q,c,b,d,e]),...topics.filter(t=>t[3]).map(([j,c,e,q])=>{
  let opts=topics.filter(([k])=>k!==j&&((j>=54?k>=54:j>=35?k>=35&&k<54:j>=12&&j<=16?k>=12&&k<=16:k<35)||[35,36].includes(k)&&j>=35&&j<54))
  return [1,j,q,c,...shuffle(opts).slice(0,2).map(t=>t[1]),c+' — '+e+'.']
  })]),n=0,score=0,miss=[]
+ if(!selection)return chooseQuiz(deck)
  function draw(){
- app.innerHTML='<div class="bar"><button onclick="go(\'\')">→ فهرست مطالعه</button><h2>آزمون</h2></div><article id="exam"></article>'
+ app.innerHTML='<div class="bar"><button onclick="go(\'book\')">→ فهرست مطالعه</button><h2>آزمون</h2></div><article id="exam"></article>'
  if(n===deck.length){
- exam.innerHTML='<h2>امتیاز شما '+fa(score)+' از '+fa(n)+'</h2>'+miss.map(([i,j,q,c])=>`<p>${q}<br>${c} ${ref(sections[i][1][j][1][0][0],i+'-'+j+'-0')}</p>`).join('')+'<button class="dark" onclick="quiz()">آزمون دوباره</button>'
+ exam.innerHTML='<h2>امتیاز شما '+fa(score)+' از '+fa(n)+'</h2>'+miss.map(([i,j,q,c,b,d,e,k=0])=>`<p>${q}<br>${c} ${ref(sections[i][1][j][1][k][0],i+'-'+j+'-'+k)}</p>`).join('')+'<button class="dark" onclick="quiz()">آزمون دوباره</button>'
  if(miss.length){let b=document.createElement('button');b.textContent='تکرار اشتباه‌ها';b.onclick=()=>{deck=miss;miss=[];score=n=0;draw()};exam.append(b)}return}
- let [i,j,q,c,b,d,e]=deck[n], [p,t]=sections[i][1][j][1][0]
+ let [i,j,q,c,b,d,e,k=0]=deck[n], [p,source]=sections[i][1][j][1][k],t=cleanBody(i,j,k,source)
  exam.innerHTML=`<small>سؤال ${fa(n+1)} از ${fa(deck.length)} · امتیاز ${fa(score)}</small><h3>${q}</h3><div id="options"></div><div id="feedback" aria-live="polite"></div>`
  for(let x of shuffle([c,b,d])){
  let btn=document.createElement('button');btn.textContent=x;options.append(btn)
  btn.onclick=()=>{
  for(let el of options.children){el.disabled=true;if(el.textContent===c)el.className='sel'}
  if(x===c)score++;else{miss.push(deck[n]);btn.style.background='#ffe0dc'}
- feedback.innerHTML=`<h3>${x===c?'درست است':'پاسخ درست «'+c+'» است'}</h3>${e}<p>${esc(tidy(t))}</p>${i===2?'ماده '+fa(j):'فصل اول'} ${ref(p,i+'-'+j+'-0')} <button class="dark" id="nextQ">${n+1===deck.length?'نتیجه':'سؤال بعدی'} ←</button>`
+ feedback.innerHTML=`<h3>${x===c?'درست است':'پاسخ درست «'+c+'» است'}</h3>${e}<p>${esc(tidy(t))}</p>${i===2?'ماده '+fa(j):kind(i)} ${ref(p,i+'-'+j+'-'+k)} <button class="dark" id="nextQ">${n+1===deck.length?'نتیجه':'سؤال بعدی'} ←</button>`
  nextQ.onclick=()=>{n++;draw();scrollTo(0,0)}
  }}
  }
@@ -77,8 +78,7 @@ function concept(i,title){
  else if(i===3)nodes=[['هشدار و حفاظت',[54,55,56,57,58].map(def)],['درخواست و مجوز',[40,39,42,45].map(def)],['ثبت و ترتیب عملیات',[36,44,43].map(def)]]
  else{
  const primary=[54,54,55,55,56,40,39,42,42,43,36,45,44,58,57][i-4]
- const related=[[12,57],[12,55],[16,10],[16,9],[57,58],[16,44],[40,42],[39,44],[40,39],[39,45],[35,16],[39,43],[40,58],[39,42],[54,56]][i-4]
- nodes=[['کارکرد',[def(primary)]],['برای مقایسه',related.map(def)],['سند مرتبط',[[title,'مشاهدهٔ نسخهٔ اصلی در ضمیمه',i,0]]]]
+ nodes=relationNodes(i,def,primary)
  }
  if(i===0)nodes=nodes.map(n=>[n[0],[n]])
  return `<section class="atlas"><svg aria-hidden="true"></svg><b class="core">${title}</b>${nodes.map(([name,items],k)=>`<section class="arm a${k}"><b>${name}</b>${items.map(([h,t,x,j])=>`<button onclick="go('${x}/text/${j}')">${h}<small>${t}</small></button>`).join('')}</section>`).join('')}</section>`
@@ -90,6 +90,3 @@ function connect(){
  el.querySelector('svg').innerHTML=Array.from(el.querySelectorAll('.arm>b'),e=>{let [u,v]=mid(e);return `<path d="M${x},${y} C${x},${v} ${u},${y} ${u},${v}" stroke="${getComputedStyle(e).backgroundColor}" stroke-width="4" fill="none"/>`}).join('')
 }
 addEventListener('resize',connect)
-function originals(g){
- return [...new Set(g.flatMap(([,a])=>a.map(x=>x[0])))].map(p=>`<article><button class="ref" onclick="view(${p})">بزرگ‌نمایی صفحهٔ ${fa(p)} ↗</button><button style="width:100%;padding:0" onclick="view(${p});sheet.style.width=zoom='200%'"><img loading="lazy" src="pages/${p}.webp" alt="اصل صفحهٔ ${fa(p)}"></button></article>`).join('')
-}
