@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 300">
+<defs>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#ffdc8d"/><stop offset="1" stop-color="#f58055"/></linearGradient>
+<g id="tower" stroke="#0a2034" fill="none" stroke-width="2.6" stroke-linejoin="round">
+<path d="M-50 0L-14-135 -8-211 0-251 8-211 14-135 50 0M-40-38L24-96H-24L40-38H-40L50 0M40-38L-50 0M-24-96L14-135H-14L24-96M-14-135L12-172H-12L14-135M-12-172L8-211H-8L12-172"/>
+<path id="arm" d="M-13-152L-73-135H73L13-152M-73-135v16M73-135v16M-48-135l12-10 9 10 14-16M48-135l-12-10-9 10-14-16"/>
+<use href="#arm" transform="translate(0 -38) scale(.8 1)"/><use href="#arm" transform="translate(0 -76) scale(.65 1)"/>
+</g></defs>
+<circle cx="238" cy="158" r="119" fill="url(#a)"/>
+<path fill="#40737a" d="M0 213L86 177 186 219 273 164 299 175 347 154 580 240V300H0"/>
+<path fill="#235060" d="M0 207L77 231 167 202 239 223 371 197 464 239 580 200V300H0"/>
+<g stroke="#0b2335" fill="none" stroke-width="1.5"><path d="M-10 58Q100 163 221 95Q355 202 489 155T600 109M-10 94Q89 195 210 133Q362 237 482 178T600 145M-10 120Q100 231 195 171Q362 262 473 202T600 170M315 95Q422 174 547 155M326 133Q427 209 554 178M341 171Q425 233 563 202"/></g>
+<use href="#tower" x="268" y="290"/><use href="#tower" transform="translate(518 274) scale(.61)"/><use href="#tower" transform="translate(64 270) scale(.37)"/>
+<path fill="#0a2034" d="M0 244Q124 250 231 276T580 239V300H0"/>
+</svg>
