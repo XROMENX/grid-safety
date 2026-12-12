@@ -15,20 +15,21 @@ function card([title,g],i){
 }
 function render(){
  let [id,mode,k]=location.hash.slice(1).split('/'),i=+id
+ if(id==="quiz"){scrollTo(0,0);quiz();return}
  scrollTo(0,0)
  if(!id||!sections[i]){
  app.innerHTML=`<section class="hero"><small>روزنامه رسمی　 /　 شماره ۲۱۰۰۶　 ·　 ۱۳۹۶/۲/۴</small><h1>آیین‌نامه ایمنی در عملیات<br>انتقال نیروی برق</h1><button class="mint" onclick="go('${Math.max(0,sections.findIndex((_,j)=>!done.includes(j)))}')">${done.length?'ادامه':'شروع'} مطالعه　←</button> <a href="source.pdf" download>دریافت PDF ↓</a></section>
  <div class="bar"><h2>فهرست مطالعه</h2><small>${fa(done.length)} از ۱۹ بخش</small><div class="line"><div style="width:${100*done.length/19}%"></div></div></div><div class="cards">${sections.map(card).slice(0,4).join('')}</div><h2>ضمائم</h2><div class="cards">${sections.map(card).slice(4).join('')}</div>`+summary();return}
  let [title,g]=sections[i],map=mode=='map'
- app.innerHTML=`<div class="bar"><button onclick="go('')">→ فهرست مطالعه</button><small>${kind(i)}</small></div><h2>${title}</h2><div class="bar"><button class="${map?'':'sel'}" onclick="go('${i}')">متن</button><button class="${map?'sel':''}" onclick="go('${i}/map')">نقشه ذهنی</button><button onclick="view(${g[0][1][0][0]})">اصل صفحه ↗</button><button class="dark" id="mark">${done.includes(i)?'✓ مطالعه شد':'ثبت مطالعه'}</button></div>`
+ app.innerHTML=`<div class="bar"><button onclick="go('')">→ فهرست مطالعه</button><small>${kind(i)}</small></div><h2>${title}</h2><div class="bar"><button class="${map?'':'sel'}" onclick="go('${i}')">${i>=4?"نسخهٔ اصلی":"متن"}</button><button class="${map?'sel':''}" onclick="go('${i}/map')">نقشه ذهنی</button><button onclick="view(${g[0][1][0][0]})">اصل صفحه ↗</button><button class="dark" id="mark">${done.includes(i)?'✓ مطالعه شد':'ثبت مطالعه'}</button></div>`
  mark.onclick=()=>{done=done.includes(i)?done.filter(j=>j!=i):[...done,i];try{localStorage.gridDone=JSON.stringify(done)}catch{}render()}
- if(map){app.insertAdjacentHTML("beforeend",mind(i,g,title))
- }else{
- app.insertAdjacentHTML('beforeend','<small>متن استخراج‌شده است. برای کنترل اعداد، ترتیب ستون‌ها و تصاویر، شماره صفحه را باز کنید.</small>'+g.map(([h,a],j)=>`<article id="g${j}" class="${j==k?'lit':''}"><h3>${esc(fa(h))}</h3>${a.map(([p,t,r],z)=>'<p>'+esc(t)+' '+ref(p,[i,j,z].join("-"))+'</p>').join('')}</article>`).join(''))
+ if(map){app.insertAdjacentHTML("beforeend",concept(i,title));requestAnimationFrame(connect);document.fonts.ready.then(connect)
+ }else if(i>=4){app.insertAdjacentHTML("beforeend",originals(g))}else{
+ app.insertAdjacentHTML('beforeend','<small>متن استخراج‌شده است. برای کنترل اعداد، ترتیب ستون‌ها و تصاویر، شماره صفحه را باز کنید.</small>'+g.map(([h,a],j)=>`<article id="g${j}" class="${j==k?'lit':''}"><h3>${esc(tidy(fa(h)))}</h3>${a.map(([p,t,r],z)=>'<p>'+esc(tidy(t))+' '+ref(p,[i,j,z].join("-"))+'</p>').join('')}</article>`).join(''))
  document.getElementById('g'+k)?.scrollIntoView()
  let z=location.hash.split("/")[3],el=document.getElementById("g"+k)?.querySelectorAll("p")[+z];if(el){el.classList.add("hit");el.scrollIntoView({block:"center"})}
  }
- if(i===18||i===2)app.insertAdjacentHTML("beforeend",summary())
+ if(!map&&(i===18||i===2))app.insertAdjacentHTML("beforeend",summary())
  app.insertAdjacentHTML('beforeend',`<div class="bar"><button onclick="go('')">فهرست مطالعه</button>${i<18?'<button class="dark" onclick="go(\''+(i+1)+'\')">بخش بعدی ←</button>':''}</div>`)
 }
 const norm=t=>fa(t).normalize('NFKC').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[ـ\u200c]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().toLowerCase()
@@ -54,20 +55,9 @@ const names=['مجری انجام کار','مسئول بهره‌برداری','
 function summary(){
  return '<section class="summary" id="review"><h2>جمع‌بندی بر اساس نقش</h2><small>بر پایهٔ اشارهٔ صریح در متن ماده و تبصره‌ها. برای مجری، دارندهٔ ضمانت‌نامه یا کارت و برای مسئول بهره‌برداری، اپراتور یا صادرکننده هم در نظر گرفته شده‌اند. اشاره به هر دو نقش به معنی یکسان بودن وظایف نیست. مواد عمومی بدون نام نقش در فصل دوم هستند.</small>'+groups.map((ids,n)=>`<h3>${names[n]} · ${fa(ids.length)}</h3>${ids.map(j=>`<button class="ref" onclick="go('2/text/${j}')">${articles[j][0]}</button>`).join('')}`).join('')+'</section>'
 }
-function mind(i,g,title){
- let branches={}
- g.forEach(([h,a],j)=>{
- let t=a.map(x=>x[1]).join(' '),label=h.startsWith('صفحه')?fa(h):h
- let cat=i===1?(j<8?'شبکه و مدارها':j<12?'عملیات':j<23?'افراد و مسئولیت‌ها':j<35?'تجهیزات و آزمایش':j<53?'فرم‌ها و ضمانت‌نامه':'کارت‌ها'):i===2?(j<12?'ایمن‌سازی':j<18?'کارت احتیاط':j<44?'کارت حفاظت شخصی':j<47?'کارت حفاظت دستگاه':j<53?'اجازه کار و آزمایش':j<60?'صدور و لغو ضمانت‌نامه':j<80?'ضمانت‌نامه‌ها':'مسئولیت‌ها و فرم‌ها'):label
- if(i<1||i>2){
- a.forEach(([p,v],z)=>{(branches[cat]??=[]).push(`<button class="leaf" onclick="jump(${i},${j},${z})">${esc(v.slice(0,62))}${v.length>62?'…':''}<small>صفحه ${fa(p)}</small></button>`)})
- }else if(j)(branches[cat]??=[]).push(`<button class="leaf" onclick="go('${i}/text/${j}')">${esc(label)}<small>${esc(t.slice(h.length+1,h.length+70))}…</small></button>`)
- })
- return '<section class="map"><b class="hub">'+title+'</b><div class="branches">'+Object.entries(branches).map(([name,nodes])=>`<div class="branch"><details open><summary>${esc(name)}</summary><div class="twig">${nodes.join('')}</div></details></div>`).join('')+'</div></section>'
-}
 function jump(i,j,z){chat.close();go(i+'/text/'+j+'/'+z)}
 const compact=t=>norm(t).replaceAll(' ','')
-const index=sections.flatMap(([,g],i)=>g.flatMap(([h,a],j)=>a.map(([p,t],z)=>({i,j,z,p,t,h,n:compact(t),topic:compact(h+' '+a[0][1].slice(0,100))}))))
+const index=sections.slice(0,3).flatMap(([,g],i)=>g.flatMap(([h,a],j)=>a.map(([p,t],z)=>({i,j,z,p,t,h,n:compact(t),topic:compact(h+' '+a[0][1].slice(0,100))}))))
 function answer(v){
  const raw=norm(v),s=compact(v),num=s.match(/ماده([۰-۹]+)/)
  let role=/مجری|دارندهضمانت/.test(s)?0:/بهرهبردار|اپراتور/.test(s)?1:-1
@@ -105,7 +95,7 @@ function answer(v){
  if(used.has(id)||used.size>=3||score<top[0]-7)continue
  used.add(id)
  let parts=sections[i][1][j][1],all=num||parts[z][1].endsWith(':')||duty&&j===56
- out+='<p><strong>'+esc(i===2?h:sections[i][0])+'</strong><br>'+parts.map(([p,t],k)=>all||k===z?esc(t)+' '+ref(p,id+'-'+k):'').filter(Boolean).join('\n')+`<br><button onclick="jump(${i},${j},${z})">مشاهده در متن ←</button></p>`
+ out+='<p><strong>'+esc(i===2?h:sections[i][0])+'</strong><br>'+parts.map(([p,t],k)=>all||k===z?esc(tidy(t))+' '+ref(p,id+'-'+k):'').filter(Boolean).join('\n')+`<br><button onclick="jump(${i},${j},${z})">مشاهده در متن ←</button></p>`
  }
  return out
 }
