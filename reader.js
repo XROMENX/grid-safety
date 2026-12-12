@@ -1,5 +1,5 @@
 // Register additional standalone readers with their own relative URL and cover.
-const books=[{title:'آیین‌نامه ایمنی در عملیات انتقال نیروی برق',type:'آیین‌نامه',edition:'روزنامه رسمی · شماره ۲۱۰۰۶',url:'#book',cover:'sky.svg',count:26}]
+const books=[{title:'آیین‌نامه ایمنی در عملیات انتقال نیروی برق',type:'آیین‌نامه',edition:'روزنامه رسمی · شماره ۲۱۰۰۶',url:'#book',cover:'sky.svg',count:26},{title:'دستورالعمل‌های ثابت بهره‌برداری شبکهٔ انتقال و فوق‌توزیع یزد',type:'دستورالعمل',edition:'W4301 · بازنگری ۰۲',count:13,cover:'books/w4301-02/cover.svg',url:'books/w4301-02/index.html#book'}]
 function library(){
  app.innerHTML=`<section class="library"><small>کتابخانهٔ تخصصی برق</small><h1>کتابخانهٔ اسناد</h1><input type="search" id="findBook" placeholder="جست‌وجو در عنوان اسناد…" aria-label="جست‌وجوی کتاب"></section><div class="bar"><h2>اسناد آموزشی</h2><small id="found"></small></div><div id="shelf"></div>`
  function list(){
